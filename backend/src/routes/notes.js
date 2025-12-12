@@ -1,0 +1,87 @@
+const express = require('express');
+const { check, validationResult } = require('express-validator');
+const auth = require('../middleware/auth');
+const Note = require('../models/Note');
+const router = express.Router();
+
+// Create note
+router.post('/', auth, [
+  check('title','Title is required').notEmpty()
+], async (req,res) => {
+  const errors = validationResult(req);
+  if (!errors.isEmpty()) return res.status(400).json({ errors: errors.array() });
+  try {
+    const newNote = new Note({
+      user: req.user.id,
+      title: req.body.title,
+      content: req.body.content || '',
+      tags: req.body.tags || []
+    });
+    const note = await newNote.save();
+    res.json(note);
+  } catch(err) {
+    console.error(err.message);
+    res.status(500).send('Server error');
+  }
+});
+
+// Get all notes for user (with search & filter)
+router.get('/', auth, async (req,res) => {
+  try {
+    const { q, tag } = req.query;
+    let filter = { user: req.user.id };
+    if (q) filter.$or = [{ title: new RegExp(q, 'i') }, { content: new RegExp(q, 'i') }];
+    if (tag) filter.tags = tag;
+    const notes = await Note.find(filter).sort({ createdAt: -1 });
+    res.json(notes);
+  } catch(err){
+    console.error(err.message);
+    res.status(500).send('Server error');
+  }
+});
+
+// Get single note
+router.get('/:id', auth, async (req,res) => {
+  try {
+    const note = await Note.findById(req.params.id);
+    if (!note || note.user.toString() !== req.user.id) return res.status(404).json({ msg: 'Note not found' });
+    res.json(note);
+  } catch(err){
+    console.error(err);
+    res.status(500).send('Server error');
+  }
+});
+
+// Update note
+router.put('/:id', auth, async (req,res) => {
+  try {
+    const note = await Note.findById(req.params.id);
+    if (!note || note.user.toString() !== req.user.id) return res.status(404).json({ msg: 'Note not found' });
+
+    const { title, content, tags } = req.body;
+    note.title = title ?? note.title;
+    note.content = content ?? note.content;
+    note.tags = tags ?? note.tags;
+    note.updatedAt = Date.now();
+    await note.save();
+    res.json(note);
+  } catch(err){
+    console.error(err);
+    res.status(500).send('Server error');
+  }
+});
+
+// Delete note
+router.delete('/:id', auth, async (req,res) => {
+  try {
+    const note = await Note.findById(req.params.id);
+    if (!note || note.user.toString() !== req.user.id) return res.status(404).json({ msg: 'Note not found' });
+    await note.remove();
+    res.json({ msg: 'Note removed' });
+  } catch(err){
+    console.error(err);
+    res.status(500).send('Server error');
+  }
+});
+
+module.exports = router;
