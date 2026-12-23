@@ -18,6 +18,7 @@ This archive contains a starter **frontend** (Next.js + Tailwind) and **backend*
 
 ## Notes
 - This starter stores JWT in localStorage for simplicity. For production, use httpOnly cookies and refresh tokens.
+- Requires Node.js 20.19 or newer.
+- Run the backend tests with `npm test` in `backend/` (needs MongoDB; set `TEST_MONGO_URI` to choose the server).
 - The backend expects MongoDB running at the URI you provide.
 - Postman collection example is included in the top-level `postman_collection.json`.
-
