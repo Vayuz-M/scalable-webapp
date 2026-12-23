@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import API from '../lib/api';
+import API, { errorMessage } from '../lib/api';
 import ProtectedRoute from '../components/ProtectedRoute';
 import NoteList from '../components/NoteList';
 import NoteForm from '../components/NoteForm';
@@ -8,17 +8,30 @@ export default function Dashboard(){
   const [profile, setProfile] = useState(null);
   const [notes, setNotes] = useState([]);
   const [q, setQ] = useState('');
+  const [err, setErr] = useState('');
 
   async function loadProfile(){
-    const res = await API.get('/auth/me');
-    setProfile(res.data);
+    try {
+      const res = await API.get('/auth/me');
+      setProfile(res.data);
+    } catch (error) {
+      setErr(errorMessage(error, 'Could not load your profile'));
+    }
   }
   async function loadNotes(){
-    const res = await API.get('/notes', { params: { q }});
-    setNotes(res.data);
+    setErr('');
+    try {
+      const res = await API.get('/notes', { params: { q }});
+      setNotes(res.data);
+    } catch (error) {
+      setErr(errorMessage(error, 'Could not load notes'));
+    }
   }
 
-  useEffect(()=>{ loadProfile(); loadNotes(); }, []);
+  useEffect(()=>{
+    if (!localStorage.getItem('token')) return;
+    loadProfile(); loadNotes();
+  }, []);
 
   return (
     <ProtectedRoute>
@@ -39,6 +52,7 @@ export default function Dashboard(){
             <div className="mt-4">
               <input placeholder="Search notes" value={q} onChange={e=>setQ(e.target.value)} className="p-2 border w-full"/>
               <button className="mt-2 p-2 bg-blue-600 text-white rounded" onClick={loadNotes}>Search</button>
+              {err && <div className="mt-2 text-red-600">{err}</div>}
               <NoteList notes={notes} refresh={loadNotes} />
             </div>
           </div>

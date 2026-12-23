@@ -7,13 +7,21 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
-connectDB();
-
 app.get('/', (req,res)=> res.send('API running'));
 
 // routes
 app.use('/api/auth', require('./src/routes/auth'));
 app.use('/api/notes', require('./src/routes/notes'));
 
-const PORT = process.env.PORT || 4000;
-app.listen(PORT, ()=> console.log(`Server started on ${PORT}`));
+if (require.main === module) {
+  for (const name of ['MONGO_URI', 'JWT_SECRET']) {
+    if (!process.env[name]) {
+      console.error(`${name} is not set. Copy .env.example to .env and fill it in.`);
+      process.exit(1);
+    }
+  }
+  const PORT = process.env.PORT || 4000;
+  connectDB().then(() => app.listen(PORT, ()=> console.log(`Server started on ${PORT}`)));
+}
+
+module.exports = app;
